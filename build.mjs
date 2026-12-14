@@ -22,9 +22,10 @@ async function get(url, opt = {}) {
   return r;
 }
 // 실패하면 지난번 값 유지
+const DEBUG = {};
 async function safe(name, fn) {
   try { const v = await fn(); console.log('OK', name, JSON.stringify(v)); return v; }
-  catch (e) { console.log('FAIL', name, e.message); return prevData[name] || null; }
+  catch (e) { console.log('FAIL', name, e.message); DEBUG[name] = e.message.slice(0, 300); return prevData[name] || null; }
 }
 
 async function ecos(stat, cycle, from, to, item) {
@@ -70,6 +71,7 @@ async function roneWeekly(name, keyword) {
     if (!id) {
       const tb = await (await get(`${base}/SttsApiTbl.do?KEY=${K.rone}&Type=json&pIndex=1&pSize=1000`)).json();
       const rows = tb.SttsApiTbl[1].row;
+      DEBUG.roneTables = rows.filter((r) => r.DTACYCLE_CD === 'WK' && /아파트/.test(r.STATBL_NM)).map((r) => r.STATBL_ID + ' ' + r.STATBL_NM);
       console.log('RONE WK tables:', rows.filter((r) => r.DTACYCLE_CD === 'WK').map((r) => r.STATBL_ID + ' ' + r.STATBL_NM).join(' / '));
       const hit = rows.find((r) => r.DTACYCLE_CD === 'WK' && r.STATBL_NM.includes('아파트') && r.STATBL_NM.includes(keyword) && r.STATBL_NM.includes('변동률'));
       if (!hit) throw new Error('table not found: ' + keyword);
@@ -174,5 +176,5 @@ png(card('부산 아파트 시장동향', '주간·월간 체크', [
 ], ['출처: 한국부동산원 · 국토교통부', `업데이트 ${today}`]), `${OUT}/busan.png`);
 
 const rone = { sale: sale?.id, jeonse: jeonse?.id };
-fs.writeFileSync(`${OUT}/data.json`, JSON.stringify({ baseRate: br, mortgage: mg, cofix: cf, sale, jeonse, deals: dl, _rone: rone, updated: now.toISOString() }, null, 1));
+fs.writeFileSync(`${OUT}/data.json`, JSON.stringify({ baseRate: br, mortgage: mg, cofix: cf, sale, jeonse, deals: dl, _rone: rone, _debug: DEBUG, updated: now.toISOString() }, null, 1));
 console.log('done');
