@@ -113,40 +113,40 @@ function fmt(x, unit, digits = 2) {
   const val = (unit === '건' ? x.v.toLocaleString('ko-KR') : x.v.toFixed(digits)) + unit;
   const d = x.d;
   if (d == null) return { val, dl: '', c: GRAY };
-  if (d === 0) return { val, dl: '― 동결/보합', c: GRAY };
+  if (d === 0) return { val, dl: '― 유지', c: GRAY };
   const s = unit === '건' ? Math.abs(d).toLocaleString('ko-KR') : Math.abs(d).toFixed(digits);
-  return { val, dl: `${d > 0 ? '▲' : '▼'} ${s}${unit === '건' ? '' : '%p'}`, c: d > 0 ? UP : DN };
+  return { val, dl: `${d > 0 ? '▲' : '▼'}${s}${unit === '건' ? '' : 'p'}`, c: d > 0 ? UP : DN };
 }
 function signed(x) {
   if (!x || x.v == null) return { val: '--%', dl: '', c: GRAY };
   const v = x.v;
-  return { val: `${v > 0 ? '+' : ''}${v.toFixed(2)}%`, dl: v > 0 ? '▲ 상승' : v < 0 ? '▼ 하락' : '― 보합', c: v > 0 ? UP : v < 0 ? DN : GRAY };
+  return { val: `${v > 0 ? '+' : ''}${v.toFixed(2)}%`, dl: v > 0 ? '▲상승' : v < 0 ? '▼하락' : '―보합', c: v > 0 ? UP : v < 0 ? DN : GRAY };
 }
 const mlabel = (t) => (t && t.length >= 6 ? `${+t.slice(4, 6)}월` : '');
 
+// 170px 표시 기준(2배 해상도 340px): 글자 크게, 항목은 2줄(이름 / 값)로 배치
 function card(title, sub, rows, foot) {
-  const W = 340, top = 92, rh = 66, H = top + rows.length * rh + 58;
+  const W = 340, top = 112, rh = 128, H = top + rows.length * rh + 74;
   let y = top;
   const body = rows.map((r) => {
     const g = `
-    <text x="22" y="${y + 26}" font-size="17" font-weight="500" fill="#3b2d55">${esc(r.label)}</text>
-    <text x="22" y="${y + 47}" font-size="12.5" font-weight="500" fill="${GRAY}">${esc(r.note || '')}</text>
-    <text x="${W - 22}" y="${y + 29}" font-size="24" font-weight="900" fill="#2b1a4a" text-anchor="end">${esc(r.f.val)}</text>
-    <text x="${W - 22}" y="${y + 49}" font-size="13" font-weight="700" fill="${r.f.c}" text-anchor="end">${esc(r.f.dl)}</text>
-    ${r.last ? '' : `<line x1="22" x2="${W - 22}" y1="${y + rh - 2}" y2="${y + rh - 2}" stroke="#e6dbf7" stroke-width="1.5"/>`}`;
+    <text x="20" y="${y + 40}" font-size="27" font-weight="700" fill="#3b2d55">${esc(r.label)}</text>
+    <text x="${W - 20}" y="${y + 40}" font-size="20" font-weight="500" fill="${GRAY}" text-anchor="end">${esc(r.note || '')}</text>
+    <text x="20" y="${y + 96}" font-size="46" font-weight="900" fill="#2b1a4a">${esc(r.f.val)}</text>
+    <text x="${W - 20}" y="${y + 94}" font-size="25" font-weight="700" fill="${r.f.c}" text-anchor="end">${esc(r.f.dl)}</text>
+    ${r.last ? '' : `<line x1="20" x2="${W - 20}" y1="${y + rh - 4}" y2="${y + rh - 4}" stroke="#e6dbf7" stroke-width="2"/>`}`;
     y += rh;
     return g;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b4fd6"/><stop offset="1" stop-color="#d46ab0"/></linearGradient></defs>
-  <rect x="1.5" y="1.5" width="${W - 3}" height="${H - 3}" rx="18" fill="#fff" stroke="#c9a8f0" stroke-width="3"/>
-  <path d="M1.5 19.5 a18 18 0 0 1 18 -18 h${W - 39} a18 18 0 0 1 18 18 v58 h-${W - 3} z" fill="url(#g)"/>
-  <text x="22" y="36" font-size="14" font-weight="700" fill="#ffe9f3">${esc(sub)}</text>
-  <text x="22" y="63" font-size="23" font-weight="900" fill="#fff">${esc(title)}</text>
-  <text x="${W - 22}" y="36" font-size="12" font-weight="700" fill="#ffe9f3" text-anchor="end">부산분양요정</text>
+  <rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="20" fill="#fff" stroke="#c9a8f0" stroke-width="4"/>
+  <path d="M2 22 a20 20 0 0 1 20 -20 h${W - 44} a20 20 0 0 1 20 20 v78 h-${W - 4} z" fill="url(#g)"/>
+  <text x="20" y="40" font-size="22" font-weight="700" fill="#ffe9f3">${esc(sub)}</text>
+  <text x="20" y="82" font-size="34" font-weight="900" fill="#fff">${esc(title)}</text>
   ${body}
-  <text x="22" y="${H - 30}" font-size="11.5" font-weight="500" fill="${GRAY}">${esc(foot[0])}</text>
-  <text x="22" y="${H - 13}" font-size="11.5" font-weight="500" fill="${GRAY}">${esc(foot[1])}</text>
+  <text x="20" y="${H - 42}" font-size="19" font-weight="500" fill="${GRAY}">${esc(foot[0])}</text>
+  <text x="20" y="${H - 16}" font-size="19" font-weight="500" fill="${GRAY}">${esc(foot[1])}</text>
 </svg>`;
 }
 
@@ -161,17 +161,17 @@ function png(svg, file) {
 const [br, mg, cf, sale, jeonse, dl] = await Promise.all([baseRate(), mortgage(), cofix(), roneWeekly('sale'), roneWeekly('jeonse'), deals()]);
 const today = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
 
-png(card('부동산 금융지표', '오늘의 금리 체크', [
-  { label: '기준금리', note: `한국은행 · 직전 변경 대비`, f: fmt(br, '%') },
-  { label: '주택담보대출', note: `예금은행 평균 ${mlabel(mg?.t)}`, f: fmt(mg, '%') },
-  { label: 'COFIX 금리', note: `신규취급액 ${cf?.t ? `${+cf.t.slice(4, 6)}/${+cf.t.slice(6)} 공시` : ''}`, f: fmt(cf, '%'), last: true },
-], ['출처: 한국은행 ECOS · 은행연합회', `업데이트 ${today}`]), `${OUT}/finance.png`);
+png(card('부동산 금융지표', '부산분양요정 · 금리 체크', [
+  { label: '기준금리', note: '한국은행', f: fmt(br, '%') },
+  { label: '주택담보대출', note: `${mlabel(mg?.t)} 평균`, f: fmt(mg, '%') },
+  { label: 'COFIX', note: `신규 ${cf?.t ? `${+cf.t.slice(4, 6)}/${+cf.t.slice(6)}` : ''}`, f: fmt(cf, '%'), last: true },
+], ['출처 한국은행·은행연합회', `${today} 업데이트`]), `${OUT}/finance.png`);
 
-png(card('부산 아파트 시장동향', '주간·월간 체크', [
-  { label: '매매가격 변동률', note: `주간 · ${sale?.t || ''} 기준`, f: signed(sale) },
-  { label: '전세가격 변동률', note: `주간 · ${jeonse?.t || ''} 기준`, f: signed(jeonse) },
-  { label: '아파트 거래량', note: `${mlabel(dl?.t)} 신고 기준 · 전월 대비`, f: fmt(dl, '건'), last: true },
-], ['출처: 한국부동산원 · 국토교통부', `업데이트 ${today}`]), `${OUT}/busan.png`);
+png(card('부산 아파트 동향', '부산분양요정 · 시장 체크', [
+  { label: '매매가격', note: `주간 ${sale?.t || ''}`, f: signed(sale) },
+  { label: '전세가격', note: `주간 ${jeonse?.t || ''}`, f: signed(jeonse) },
+  { label: '거래량', note: `${mlabel(dl?.t)} 신고`, f: fmt(dl, '건'), last: true },
+], ['출처 한국부동산원·국토부', `${today} 업데이트`]), `${OUT}/busan.png`);
 
 const rone = {};
 fs.writeFileSync(`${OUT}/data.json`, JSON.stringify({ baseRate: br, mortgage: mg, cofix: cf, sale, jeonse, deals: dl, _rone: rone, _debug: DEBUG, updated: now.toISOString() }, null, 1));
