@@ -71,7 +71,7 @@ async function roneWeekly(name, keyword) {
     if (!id) {
       const tb = await (await get(`${base}/SttsApiTbl.do?KEY=${K.rone}&Type=json&pIndex=1&pSize=1000`)).json();
       const rows = tb.SttsApiTbl[1].row;
-      DEBUG.roneTables = rows.filter((r) => r.DTACYCLE_CD === 'WK' && /아파트/.test(r.STATBL_NM)).map((r) => r.STATBL_ID + ' ' + r.STATBL_NM);
+      DEBUG.roneCount = rows.length; DEBUG.roneCycles = [...new Set(rows.map((r) => r.DTACYCLE_CD))]; DEBUG.roneTables = rows.filter((r) => /주간|\(주\)|아파트/.test(r.STATBL_NM)).slice(0, 80).map((r) => r.STATBL_ID + ' ' + r.DTACYCLE_CD + ' ' + r.STATBL_NM);
       console.log('RONE WK tables:', rows.filter((r) => r.DTACYCLE_CD === 'WK').map((r) => r.STATBL_ID + ' ' + r.STATBL_NM).join(' / '));
       const hit = rows.find((r) => r.DTACYCLE_CD === 'WK' && r.STATBL_NM.includes('아파트') && r.STATBL_NM.includes(keyword) && r.STATBL_NM.includes('변동률'));
       if (!hit) throw new Error('table not found: ' + keyword);
