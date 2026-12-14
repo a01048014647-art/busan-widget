@@ -22,5 +22,10 @@
   "t": "202611"
  },
  "_rone": {},
- "updated": "2026-12-14T15:09:40.028Z"
+ "_debug": {
+  "roneTables": [],
+  "sale": "table not found: 매매",
+  "jeonse": "table not found: 전세"
+ },
+ "updated": "2026-12-14T15:22:48.104Z"
 }
