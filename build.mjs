@@ -69,9 +69,15 @@ async function roneWeekly(name) {
     if (!K.rone) throw new Error('no RONE key');
     const d = new Date(now - 35 * 864e5);
     const wk = Math.max(1, Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7));
-    const u = `https://www.reb.or.kr/r-one/openapi/SttsApiTblData.do?KEY=${K.rone}&Type=json&pIndex=1&pSize=1000&STATBL_ID=${RONE_TBL[name]}&DTACYCLE_CD=WK&START_WRTTIME=${d.getUTCFullYear()}${String(wk).padStart(2, '0')}`;
-    const j = await (await get(u)).json();
-    const rows = (j.SttsApiTblData?.[1]?.row || []).filter((r) => r.CLS_FULLNM === '부산');
+    let all = [], j;
+    for (let pi = 1; pi <= 5; pi++) {
+      const u = `https://www.reb.or.kr/r-one/openapi/SttsApiTblData.do?KEY=${K.rone}&Type=json&pIndex=${pi}&pSize=1000&STATBL_ID=${RONE_TBL[name]}&DTACYCLE_CD=WK&START_WRTTIME=${d.getUTCFullYear()}${String(wk).padStart(2, '0')}`;
+      j = await (await get(u)).json();
+      const part = j.SttsApiTblData?.[1]?.row || [];
+      all = all.concat(part);
+      if (part.length < 1000) break;
+    }
+    const rows = all.filter((r) => r.CLS_FULLNM === '부산');
     if (rows.length < 2) throw new Error('no 부산 rows ' + JSON.stringify(j).slice(0, 200));
     rows.sort((a, b) => a.WRTTIME_IDTFR_ID.localeCompare(b.WRTTIME_IDTFR_ID));
     const [p, l] = rows.slice(-2);
