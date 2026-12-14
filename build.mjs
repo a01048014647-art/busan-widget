@@ -9,6 +9,7 @@ const K = {
   rone: process.env.RONE_KEY || '',
 };
 const OUT = 'docs';
+fs.mkdirSync(OUT, { recursive: true });
 const now = new Date(Date.now() + 9 * 3600e3); // KST
 const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
 const ym = (d) => ymd(d).slice(0, 6);
