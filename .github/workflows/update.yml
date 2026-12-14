@@ -1,0 +1,25 @@
+name: update-widgets
+on:
+  schedule:
+    - cron: '0 0,9 * * *'   # 매일 09:00, 18:00 KST
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - run: node build.mjs
+        env:
+          DATAGOKR_KEY: ${{ secrets.DATAGOKR_KEY }}
+          ECOS_KEY: ${{ secrets.ECOS_KEY }}
+          RONE_KEY: ${{ secrets.RONE_KEY }}
+      - run: |
+          git config user.name "widget-bot"
+          git config user.email "widget-bot@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || (git commit -m "update widgets $(date -u +%F)" && git push)
