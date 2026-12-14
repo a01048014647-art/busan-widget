@@ -24,7 +24,7 @@ async function get(url, opt = {}) {
 // 실패하면 지난번 값 유지
 const DEBUG = {};
 async function safe(name, fn) {
-  try { const v = await fn(); console.log('OK', name, JSON.stringify(v)); return v; }
+  try { const v = await fn().catch(async () => { await new Promise((r) => setTimeout(r, 3000)); return fn(); }); console.log('OK', name, JSON.stringify(v)); return v; }
   catch (e) { console.log('FAIL', name, e.message); DEBUG[name] = e.message.slice(0, 300); return prevData[name] || null; }
 }
 
@@ -62,29 +62,21 @@ const cofix = () => safe('cofix', async () => {
   return { v, d: pv != null ? +(v - pv).toFixed(2) : null, t: `${m[1]}${m[2]}${m[3]}` };
 });
 
-// 한국부동산원 주간 아파트 매매/전세 변동률 (부산)
-async function roneWeekly(name, keyword) {
+// 한국부동산원 주간 아파트 가격지수 → 부산 주간 변동률 계산
+const RONE_TBL = { sale: 'T244183132827305', jeonse: 'T247713133046872' };
+async function roneWeekly(name) {
   return safe(name, async () => {
     if (!K.rone) throw new Error('no RONE key');
-    const base = `https://www.reb.or.kr/r-one/openapi`;
-    let id = prevData._rone?.[name];
-    if (!id) {
-      const tb = await (await get(`${base}/SttsApiTbl.do?KEY=${K.rone}&Type=json&pIndex=1&pSize=1000`)).json();
-      const rows = tb.SttsApiTbl[1].row;
-      DEBUG.roneCount = rows.length; DEBUG.roneCycles = [...new Set(rows.map((r) => r.DTACYCLE_CD))]; DEBUG.roneTables = rows.filter((r) => /주간|\(주\)|아파트/.test(r.STATBL_NM)).slice(0, 80).map((r) => r.STATBL_ID + ' ' + r.DTACYCLE_CD + ' ' + r.STATBL_NM);
-      console.log('RONE WK tables:', rows.filter((r) => r.DTACYCLE_CD === 'WK').map((r) => r.STATBL_ID + ' ' + r.STATBL_NM).join(' / '));
-      const hit = rows.find((r) => r.DTACYCLE_CD === 'WK' && r.STATBL_NM.includes('아파트') && r.STATBL_NM.includes(keyword) && r.STATBL_NM.includes('변동률'));
-      if (!hit) throw new Error('table not found: ' + keyword);
-      id = hit.STATBL_ID;
-    }
-    const from = new Date(now - 42 * 864e5);
-    const u = `${base}/SttsApiTblData.do?KEY=${K.rone}&Type=json&pIndex=1&pSize=1000&STATBL_ID=${id}&DTACYCLE_CD=WK&START_WRTTIME=${ymd(from).slice(0, 4)}${String(Math.ceil(((from - new Date(Date.UTC(from.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7)).padStart(2, '0')}`;
+    const d = new Date(now - 35 * 864e5);
+    const wk = Math.max(1, Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7));
+    const u = `https://www.reb.or.kr/r-one/openapi/SttsApiTblData.do?KEY=${K.rone}&Type=json&pIndex=1&pSize=1000&STATBL_ID=${RONE_TBL[name]}&DTACYCLE_CD=WK&START_WRTTIME=${d.getUTCFullYear()}${String(wk).padStart(2, '0')}`;
     const j = await (await get(u)).json();
-    const rows = (j.SttsApiTblData?.[1]?.row || []).filter((r) => r.CLS_NM === '부산' || r.CLS_FULLNM === '부산');
-    if (!rows.length) throw new Error('no 부산 rows ' + JSON.stringify(j).slice(0, 200));
+    const rows = (j.SttsApiTblData?.[1]?.row || []).filter((r) => r.CLS_FULLNM === '부산');
+    if (rows.length < 2) throw new Error('no 부산 rows ' + JSON.stringify(j).slice(0, 200));
     rows.sort((a, b) => a.WRTTIME_IDTFR_ID.localeCompare(b.WRTTIME_IDTFR_ID));
-    const l = rows.at(-1);
-    return { v: +l.DTA_VAL, t: l.WRTTIME_DESC || l.WRTTIME_IDTFR_ID, id };
+    const [p, l] = rows.slice(-2);
+    const [, mm, dd] = l.WRTTIME_DESC.split('-');
+    return { v: +((l.DTA_VAL / p.DTA_VAL - 1) * 100).toFixed(2), t: `${+mm}/${+dd}` };
   });
 }
 
@@ -160,7 +152,7 @@ function png(svg, file) {
   fs.writeFileSync(file, r.render().asPng());
 }
 
-const [br, mg, cf, sale, jeonse, dl] = await Promise.all([baseRate(), mortgage(), cofix(), roneWeekly('sale', '매매'), roneWeekly('jeonse', '전세'), deals()]);
+const [br, mg, cf, sale, jeonse, dl] = await Promise.all([baseRate(), mortgage(), cofix(), roneWeekly('sale'), roneWeekly('jeonse'), deals()]);
 const today = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
 
 png(card('부동산 금융지표', '오늘의 금리 체크', [
@@ -170,11 +162,11 @@ png(card('부동산 금융지표', '오늘의 금리 체크', [
 ], ['출처: 한국은행 ECOS · 은행연합회', `업데이트 ${today}`]), `${OUT}/finance.png`);
 
 png(card('부산 아파트 시장동향', '주간·월간 체크', [
-  { label: '매매가격 변동률', note: `주간 ${sale?.t || ''}`, f: signed(sale) },
-  { label: '전세가격 변동률', note: `주간 ${jeonse?.t || ''}`, f: signed(jeonse) },
+  { label: '매매가격 변동률', note: `주간 · ${sale?.t || ''} 기준`, f: signed(sale) },
+  { label: '전세가격 변동률', note: `주간 · ${jeonse?.t || ''} 기준`, f: signed(jeonse) },
   { label: '아파트 거래량', note: `${mlabel(dl?.t)} 신고 기준 · 전월 대비`, f: fmt(dl, '건'), last: true },
 ], ['출처: 한국부동산원 · 국토교통부', `업데이트 ${today}`]), `${OUT}/busan.png`);
 
-const rone = { sale: sale?.id, jeonse: jeonse?.id };
+const rone = {};
 fs.writeFileSync(`${OUT}/data.json`, JSON.stringify({ baseRate: br, mortgage: mg, cofix: cf, sale, jeonse, deals: dl, _rone: rone, _debug: DEBUG, updated: now.toISOString() }, null, 1));
 console.log('done');
