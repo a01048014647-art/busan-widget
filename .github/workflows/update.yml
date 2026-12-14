@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: '0 0,9 * * *'   # 매일 09:00, 18:00 KST
   workflow_dispatch:
+  push:
+    paths-ignore: ['docs/**']
 permissions:
   contents: write
 jobs:
