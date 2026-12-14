@@ -70,6 +70,7 @@ async function roneWeekly(name, keyword) {
     if (!id) {
       const tb = await (await get(`${base}/SttsApiTbl.do?KEY=${K.rone}&Type=json&pIndex=1&pSize=1000`)).json();
       const rows = tb.SttsApiTbl[1].row;
+      console.log('RONE WK tables:', rows.filter((r) => r.DTACYCLE_CD === 'WK').map((r) => r.STATBL_ID + ' ' + r.STATBL_NM).join(' / '));
       const hit = rows.find((r) => r.DTACYCLE_CD === 'WK' && r.STATBL_NM.includes('아파트') && r.STATBL_NM.includes(keyword) && r.STATBL_NM.includes('변동률'));
       if (!hit) throw new Error('table not found: ' + keyword);
       id = hit.STATBL_ID;
