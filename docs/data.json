@@ -28,6 +28,10 @@
   "t": "202612"
  },
  "_rone": {},
- "_debug": {},
- "updated": "2027-01-01T09:46:50.562Z"
+ "_debug": {
+  "sale": "fetch failed",
+  "jeonse": "fetch failed",
+  "cofix": "fetch failed"
+ },
+ "updated": "2027-01-01T18:44:19.643Z"
 }
