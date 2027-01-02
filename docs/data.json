@@ -23,15 +23,11 @@
   "t": "12/28"
  },
  "deals": {
-  "v": 1724,
+  "v": 1721,
   "d": -594,
   "t": "202612"
  },
  "_rone": {},
- "_debug": {
-  "sale": "fetch failed",
-  "jeonse": "fetch failed",
-  "cofix": "fetch failed"
- },
- "updated": "2027-01-01T18:44:19.643Z"
+ "_debug": {},
+ "updated": "2027-01-02T09:43:22.024Z"
 }
